@@ -57,3 +57,8 @@ storageState*.json
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/config.local.json
+
+# Preparação privada para a banca e capturas brutas do tutorial
+/materiais_estudo_tcc/
+/INSTRUCOES_RESUMO.md
+/Screenshot From 2026-12-01 *.png

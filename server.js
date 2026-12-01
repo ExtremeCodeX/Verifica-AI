@@ -1,4 +1,5 @@
 import express from 'express';
+import { configurarAnalytics } from './analytics.js';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -75,10 +76,12 @@ const checkLimiter = rateLimit({
 });
 
 app.use('/api/', apiLimiter);
+configurarAnalytics(app);
 
 const pendingJobs = new Map();
 const JOB_TTL_MS = 2 * 60 * 1000;
 const MAX_PENDING_JOBS = 150;
+let jobsAtivos = 0;
 const MAX_NOTICIA_CHARS = 20000;
 
 const MODELOS_PERMITIDOS = new Set(['openai/gpt-oss-120b', 'openai/gpt-oss-20b']);
@@ -88,7 +91,7 @@ const RESUMOS_PERMITIDOS = new Set(['curto', 'medio', 'detalhado']);
 function normalizarOpcoes(opcoes) {
     const entrada = (opcoes && typeof opcoes === 'object') ? opcoes : {};
 
-    const maxArtigos = Number.parseInt(entrada.max_artigos, 10);
+    const maxArtigos = ['string', 'number'].includes(typeof entrada.max_artigos) ? Number.parseInt(entrada.max_artigos, 10) : NaN;
 
     return {
         max_artigos: Number.isFinite(maxArtigos)
@@ -99,6 +102,10 @@ function normalizarOpcoes(opcoes) {
         modelo: MODELOS_PERMITIDOS.has(entrada.modelo) ? entrada.modelo : 'openai/gpt-oss-120b',
         rigoroso: entrada.rigoroso === true,
     };
+}
+
+for (const arquivo of ['robots.txt', 'sitemap.xml']) {
+    app.get('/' + arquivo, (req, res) => res.sendFile(path.join(__dirname, 'templates', arquivo)));
 }
 
 app.get('/', (req, res) => {
@@ -120,7 +127,7 @@ app.get('/sobre', (req, res) => {
 app.post('/api/check/start', checkLimiter, (req, res) => {
     const { noticia, opcoes, apiKey } = req.body || {};
 
-    if (!apiKey || typeof apiKey !== 'string' || !apiKey.trim().startsWith('gsk_')) {
+    if (!apiKey || typeof apiKey !== 'string' || apiKey.length > 512 || !apiKey.trim().startsWith('gsk_')) {
         return res.status(401).json({ erro: 'Chave da API Groq (API-KEY) inválida ou ausente. Insira sua chave no pop-up.' });
     }
 
@@ -136,7 +143,7 @@ app.post('/api/check/start', checkLimiter, (req, res) => {
         });
     }
 
-    if (pendingJobs.size >= MAX_PENDING_JOBS) {
+    if (pendingJobs.size + jobsAtivos >= MAX_PENDING_JOBS) {
         return res.status(503).json({ erro: 'Servidor ocupado no momento. Tente novamente em instantes.' });
     }
 
@@ -153,6 +160,7 @@ app.post('/api/check/start', checkLimiter, (req, res) => {
         timeoutId,
     });
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({ token });
 });
 
@@ -168,44 +176,57 @@ app.get('/api/check/stream/:token', (req, res) => {
     clearTimeout(job.timeoutId);
 
     res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Cache-Control', 'no-store, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders();
 
-    let encerrado = false;
-
-    req.on('close', () => {
-        encerrado = true;
-    });
+    jobsAtivos++;
+    const controller = new AbortController();
+    const desconectar = () => controller.abort();
+    res.once('close', desconectar);
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10 * 60 * 1000)]);
 
     const emit = (event) => {
-        if (encerrado || res.writableEnded) return;
+        if (res.destroyed || res.writableEnded) return;
         res.write(`data: ${JSON.stringify(event)}\n\n`);
     };
 
     (async () => {
         try {
-            const resultado = await executarVerificacao(job.noticia, job.opcoes, job.apiKey, emit);
+            const resultado = await executarVerificacao(job.noticia, job.opcoes, job.apiKey, emit, signal);
             if (resultado) {
                 emit({ type: 'result', ...resultado });
             } else {
                 emit({ type: 'error', msg: 'A verificação não retornou resultado.' });
             }
         } catch (exc) {
+            if (controller.signal.aborted) return;
             // Objetos de erro do SDK podem conter headers e credenciais da requisição.
             console.error('Falha na verificação; detalhes omitidos para proteger credenciais.');
             let msg = 'Não foi possível concluir a apuração. Confira a cota Groq e a disponibilidade das fontes.';
+            const detalhes = {};
             if (exc.status === 401) {
-                msg = 'Chave da API Groq inválida. Verifique sua chave.';
+                detalhes.codigo = 'groq_chave';
+                msg = 'A Groq recusou a chave. Confira se ela foi copiada por inteiro e se ainda está ativa.';
             } else if (exc.status === 429) {
-                msg = 'Cota ou limite de requisições Groq atingido. Aguarde antes de tentar novamente.';
+                detalhes.codigo = 'groq_limite';
+                detalhes.diario = exc.headers?.['x-ratelimit-remaining-requests'] === '0';
+                const espera = exc.headers?.['retry-after'];
+                msg = detalhes.diario ? 'As requisições diárias disponíveis na Groq acabaram. Aguarde a renovação da cota.' :
+                    'Você atingiu um limite de uso da Groq. Aguarde a renovação antes de iniciar outra checagem.';
+                if (typeof espera === 'string' && /^\d{1,7}$/.test(espera) && Number(espera) > 0) {
+                    detalhes.esperaSegundos = Number(espera);
+                    msg += ` Tente novamente após ${detalhes.esperaSegundos} segundos.`;
+                }
             } else if (exc.message === 'Não foi possível extrair o conteúdo da URL informada. Verifique se o endereço é público, acessível e não está protegido por paywall.') {
                 msg = exc.message;
             }
-            emit({ type: 'error', msg });
+            emit({ type: 'error', msg, ...detalhes });
         } finally {
-            if (!res.writableEnded) res.end();
+            jobsAtivos--;
+            res.off('close', desconectar);
+            if (!res.destroyed && !res.writableEnded) res.end();
         }
     })();
 });

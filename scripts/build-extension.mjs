@@ -21,6 +21,9 @@ for (const browser of ['chrome', 'firefox']) {
     await cp(path.join(root, 'extension/PRIVACY.md'), path.join(output, 'PRIVACY.md'));
     await cp(path.join(root, 'LICENSE'), path.join(output, 'LICENSE'));
     await cp(path.join(root, 'static/img/Logo_header.png'), path.join(output, 'assets/Logo_header.png'));
+    for (const arquivo of ['img/groq-01-entrar.png', 'img/groq-02-criar-chave.png', 'img/groq-03-configurar-chave.png', 'img/groq-04-copiar-chave.png', 'script/guia-groq.js']) {
+        await cp(path.join(root, 'static', arquivo), path.join(output, 'assets', path.basename(arquivo)));
+    }
     for (const [source, target] of [['styleglobal.css', 'site-global.css'], ['style-pesquisa.css', 'site-pesquisa.css'], ['style-resultado.css', 'site-resultado.css']]) {
         const css = await readFile(path.join(root, 'static/style', source), 'utf8');
         // Extensões não carregam fontes remotas: fonts.css usa os WOFF2 locais.

@@ -14,4 +14,4 @@ A permissão de acesso ao servidor é solicitada para o endpoint escolhido. O na
 
 Nenhuma aba de análise é aberta. Fechar/reabrir ou atualizar o popup não interrompe uma checagem já iniciada: um executor interno mantém a conexão e salva o resultado localmente. Fechar o navegador, recarregar/desativar a extensão ou perder a conexão pode interromper a execução. Não há retomada automática nem garantia de cancelamento da cota já consumida no servidor. Resultados concluídos são preservados; tentativas adicionais exigem confirmação explícita.
 
-Código e suporte: https://github.com/ExtremeCodeX/VerificaAI. Site: https://verifica-ai-five.vercel.app.
+Código e suporte: https://github.com/ExtremeCodeX/Verifica-AI. Site: https://verifica-ai-five.vercel.app.

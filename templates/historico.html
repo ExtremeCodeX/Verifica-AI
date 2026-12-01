@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#29316B">
     <meta name="description" content="Histórico de verificações — VerificaAI.">
+    <meta name="robots" content="noindex, follow">
     <title>VerificaAI — Histórico</title>
     <script>
         try {
@@ -88,7 +89,10 @@
     </main>
 
     <footer>
-        <div class="footer-disclaimer">A análise utiliza IA, podem existir erros.</div>
+        <div class="footer-disclaimer">A análise utiliza IA, podem existir erros.
+            <a class="privacy-link" href="/sobre#privacidade">Privacidade</a>
+            <button type="button" class="privacy-link" id="preferenciasCookies" hidden>Preferências de cookies</button>
+        </div>
     </footer>
 
     <!-- Modal da API Key -->
@@ -109,7 +113,8 @@
             <label class="api-key-choice"><input type="checkbox" id="apiKeyTemporary"> Não salvar nesse dispositivo</label>
             <p class="modal-desc" id="apiKeyPrivacy" aria-live="polite"></p>
             <div class="modal-links">
-                <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Obter chave gratuita no Groq Console ↗</a>
+                <button type="button" class="abrir-guia-groq" aria-haspopup="dialog">Como obter a chave?</button>
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Painel da Groq ↗</a>
             </div>
             <div class="modal-actions">
                 <button class="btn-primary" id="apiKeySave" onclick="saveApiKey()">Salvar chave</button>
@@ -133,6 +138,8 @@
         </div>
     </div>
 
+    <script defer src="/static/script/consentimento.js"></script>
+    <script src="/static/script/guia-groq.js"></script>
     <script src="/static/script/script.js"></script>
     <script src="/static/script/historico.js"></script>
 </body>

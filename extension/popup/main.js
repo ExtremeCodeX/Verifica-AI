@@ -1,6 +1,6 @@
 import { api, send } from '../shared/browser.js';
 import { settings, saveSettings, savedKey } from '../shared/settings.js';
-import { ACTIVE_STATES, hostPermission, normalizeEndpoint, validateText } from '../shared/core.js';
+import { ACTIVE_STATES, hostPermission, normalizeEndpoint, safeUrl, validateText } from '../shared/core.js';
 import { $, element, applyTheme, renderResult } from '../shared/ui.js';
 
 let sourceTab, config, selectedId, currentJob, view = 'search', submitting = false, refreshVersion = 0, resultId;
@@ -54,7 +54,13 @@ async function renderJob(job) {
     const active = ACTIVE_STATES.includes(job.status), completed = job.status === 'done';
     $('title').textContent = job.title;
     $('title').title = job.title;
-    $('source').href = job.sourceUrl; $('source').textContent = new URL(job.sourceUrl).hostname; $('source').title = job.sourceUrl;
+    const origem = safeUrl(job.sourceUrl);
+    const link = $('source');
+    link.hidden = !origem;
+    if (origem) link.href = origem;
+    else link.removeAttribute('href');
+    link.textContent = origem ? new URL(origem).hostname : '';
+    link.title = origem || '';
     $('notice').hidden = !job.notice; $('notice').textContent = job.notice || '';
     if (!active && !completed) await prepareReview(job);
     $('review').hidden = active || completed;

@@ -70,7 +70,8 @@
             <p id="key-status" class="helper"></p>
             <label class="api-key-choice"><input id="temporary" type="checkbox"> Não salvar nesse dispositivo</label>
             <p id="settings-privacy" class="helper"></p>
-            <div class="actions"><button id="remove-key" class="text-button" type="button">Remover chave</button><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Obter chave gratuita no Groq</a></div>
+            <div class="actions"><button id="remove-key" class="text-button" type="button">Remover chave</button><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Ir direto ao painel da Groq ↗</a></div>
+            <button type="button" class="abrir-guia-groq" data-contexto="extensao" aria-haspopup="dialog">Como obter minha chave?</button>
             <details><summary>Pesquisa avançada e conexão</summary>
                 <label for="endpoint">Endereço da API</label><input id="endpoint" type="url" required placeholder="https://verifica-ai-five.vercel.app">
                 <p class="helper">Servidor oficial ou instância local, como http://localhost:3000. Configure apenas servidores em que confia.</p>
@@ -89,5 +90,6 @@
     </section>
 </main>
 <footer><div class="footer-disclaimer">A análise utiliza IA, podem existir erros.</div></footer>
+<script src="../assets/guia-groq.js"></script>
 <script type="module" src="main.js"></script>
 </body></html>

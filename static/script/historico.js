@@ -1,5 +1,5 @@
 var historicoGlobal = [];
-var historicoDataMap = {};
+var historicoDataMap = Object.create(null);
 
 document.addEventListener('DOMContentLoaded', function () {
     carregarHistorico();
@@ -21,7 +21,7 @@ function carregarHistorico() {
     if (btnClear) btnClear.style.display = 'block';
     container.innerHTML = '';
 
-    historicoDataMap = {};
+    historicoDataMap = Object.create(null);
     historicoGlobal.forEach(function (item) {
         historicoDataMap[item.id] = item;
         container.appendChild(criarCardHistorico(item));
@@ -34,8 +34,7 @@ function criarCardHistorico(item) {
 
     var res = item.resultado || {};
     var veredicto = res.veredicto || 'NÃO ENCONTRADA NOS SITES';
-    var grau = res.grau_veracidade != null ? res.grau_veracidade : (res.pontuacao_confianca != null ? res.pontuacao_confianca : null);
-    var grauStr = (grau != null && veredicto !== 'NÃO ENCONTRADA NOS SITES') ? grau + '%' : 'N/A';
+    var grauStr = formatarGrau(res);
 
     var cssMap = {
         'VERDADEIRA': 'verdadeira',
@@ -68,11 +67,13 @@ function criarCardHistorico(item) {
         '<div class="card-footer">' +
             '<span class="card-conf">Grau de Veracidade: <strong>' + grauStr + '</strong></span>' +
             '<div class="card-actions">' +
-                '<button class="btn-sm" onclick="verDetalhes(\'' + escaparAtributo(item.id) + '\')">Detalhes</button>' +
-                '<button class="btn-sm danger" onclick="deletarItem(\'' + escaparAtributo(item.id) + '\')">Excluir</button>' +
+                '<button class="btn-sm" type="button">Detalhes</button>' +
+                '<button class="btn-sm danger" type="button">Excluir</button>' +
             '</div>' +
         '</div>';
 
+    card.querySelector('.btn-sm').addEventListener('click', () => verDetalhes(item.id));
+    card.querySelector('.danger').addEventListener('click', () => deletarItem(item.id));
     return card;
 }
 
@@ -83,16 +84,6 @@ function escaparHtmlLocal(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
-}
-
-function escaparAtributo(str) {
-    return String(str == null ? '' : str)
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/&/g, '&amp;');
 }
 
 function verDetalhes(id) {
@@ -106,8 +97,7 @@ function verDetalhes(id) {
 
     titulo.textContent = 'Detalhes da Verificação';
     var res = item.resultado || {};
-    var grau = res.grau_veracidade != null ? res.grau_veracidade : (res.pontuacao_confianca != null ? res.pontuacao_confianca : 'N/A');
-    var grauStr = grau !== 'N/A' ? grau + '%' : 'N/A';
+    var grauStr = formatarGrau(res);
 
     var html =
         '<div class="detalhe-bloco"><h4>Notícia Verificada</h4><p><em>"' + escaparHtmlLocal(item.noticia || '') + '"</em></p></div>' +
@@ -121,9 +111,10 @@ function verDetalhes(id) {
         html += '<div class="detalhe-bloco"><h4>Recomendação</h4><p>' + escaparHtmlLocal(res.recomendacao) + '</p></div>';
     }
 
-    if (res.artigos_relacionados && res.artigos_relacionados.length > 0) {
+    if (Array.isArray(res.artigos_relacionados) && res.artigos_relacionados.length > 0) {
         html += '<div class="detalhe-bloco"><h4>Artigos Consultados</h4><ul>';
         res.artigos_relacionados.forEach(function (art) {
+            if (!art || typeof art !== 'object') return;
             var href = escaparHtmlLocal(urlSegura(art.url));
             html += '<li><a href="' + href + '" target="_blank" rel="noopener noreferrer" style="color:var(--ink); text-decoration: underline;">' + escaparHtmlLocal(art.titulo) + ' (' + escaparHtmlLocal(art.fonte || 'Fonte') + ')</a></li>';
         });

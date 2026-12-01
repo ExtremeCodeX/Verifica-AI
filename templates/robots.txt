@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /api/
+Allow: /
+
+Sitemap: https://verifica-ai-five.vercel.app/sitemap.xml

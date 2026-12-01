@@ -5,7 +5,20 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#29316B">
-    <meta name="description" content="Verifique a veracidade de notícias com Inteligência Artificial. Cole o texto ou URL e receba o diagnóstico completo em segundos.">
+    <meta name="description" content="Projeto de checagem factual com inteligência artificial. Compare textos ou notícias com fontes jornalísticas e consulte as evidências da análise.">
+    <link rel="canonical" href="https://verifica-ai-five.vercel.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="VerificaAI — Verificador de Notícias com IA">
+    <meta property="og:description" content="Projeto de checagem factual com inteligência artificial. Compare textos ou notícias com fontes jornalísticas e consulte as evidências da análise.">
+    <meta property="og:url" content="https://verifica-ai-five.vercel.app/">
+    <meta property="og:image" content="https://verifica-ai-five.vercel.app/static/img/Logo_whitebg.png">
+    <meta property="og:image:alt" content="VerificaAI">
+    <meta name="twitter:card" content="summary">
+    <!-- Search Console: inserir aqui a meta tag de verificação fornecida ao proprietário. -->
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebApplication","name":"VerificaAI","url":"https://verifica-ai-five.vercel.app/","inLanguage":"pt-BR","applicationCategory":"EducationalApplication","operatingSystem":"Web"}
+    </script>
     <title>VerificaAI — Verificador de Notícias com IA</title>
     <script>
         try {
@@ -178,7 +191,10 @@
     </main>
 
     <footer>
-        <div class="footer-disclaimer">A análise utiliza IA, podem existir erros.</div>
+        <div class="footer-disclaimer">A análise utiliza IA, podem existir erros.
+            <a class="privacy-link" href="/sobre#privacidade">Privacidade</a>
+            <button type="button" class="privacy-link" id="preferenciasCookies" hidden>Preferências de cookies</button>
+        </div>
     </footer>
 
     <!-- Modal da API Key -->
@@ -199,7 +215,8 @@
             <label class="api-key-choice"><input type="checkbox" id="apiKeyTemporary"> Não salvar nesse dispositivo</label>
             <p class="modal-desc" id="apiKeyPrivacy" aria-live="polite"></p>
             <div class="modal-links">
-                <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Obter chave gratuita no console Groq ↗</a>
+                <button type="button" class="abrir-guia-groq" aria-haspopup="dialog">Como obter a chave?</button>
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Painel da Groq ↗</a>
             </div>
             <div class="modal-actions">
                 <button class="btn-primary" id="apiKeySave" onclick="saveApiKey()">Salvar chave</button>
@@ -207,6 +224,8 @@
         </div>
     </div>
 
+    <script defer src="/static/script/consentimento.js"></script>
+    <script src="/static/script/guia-groq.js"></script>
     <script src="/static/script/script.js"></script>
 </body>
 </html>

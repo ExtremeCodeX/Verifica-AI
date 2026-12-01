@@ -6,6 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#29316B">
     <meta name="description" content="Conheça o VerificaAI: projeto de código aberto de verificação de notícias com IA, desenvolvido como TCC na Etec Prof. Dr. José Dagnoni em 2026.">
+    <link rel="canonical" href="https://verifica-ai-five.vercel.app/sobre">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="VerificaAI — Sobre Nós">
+    <meta property="og:description" content="Conheça o VerificaAI: projeto de código aberto de verificação de notícias com IA, desenvolvido como TCC na Etec Prof. Dr. José Dagnoni em 2026.">
+    <meta property="og:url" content="https://verifica-ai-five.vercel.app/sobre">
+    <meta property="og:image" content="https://verifica-ai-five.vercel.app/static/img/Logo_whitebg.png">
+    <meta property="og:image:alt" content="VerificaAI">
+    <meta name="twitter:card" content="summary">
     <title>VerificaAI — Sobre Nós</title>
     <script>
         try {
@@ -363,6 +372,15 @@
             </section>
 
             <!-- ── Ficha final ── -->
+            <section class="sobre-section" id="privacidade" aria-labelledby="privacidade-titulo">
+                <h2 id="privacidade-titulo">Privacidade e cookies</h2>
+                <p>Ao solicitar uma checagem, você envia a notícia e sua chave Groq à API. A Groq recebe conteúdo para gerar termos e analisar evidências. As buscas enviam termos ao Google News e o servidor acessa as páginas consultadas. Evite inserir dados pessoais ou sigilosos.</p>
+                <p>A aplicação mantém a chave do trabalho em memória e descarta o pedido pendente em até dois minutos. O processamento ativo termina ao concluir, desconectar ou atingir seu limite. Hospedagem, Groq e Google têm políticas próprias e podem processar informações em outros países. As fontes tipográficas do site são carregadas do Google Fonts.</p>
+                <p>Texto e opções de pesquisa passam pelo armazenamento da aba. Tema, modo da chave, chave salva por opção e até 50 verificações ficam no navegador. Você pode excluir verificações no Histórico, escolher o modo de chave temporária ou limpar os dados do site no navegador.</p>
+                <p>Quando a medição está configurada, você pode autorizar o envio ao Google Analytics de visualizações da página inicial e da página Sobre. Um cookie de sessão identifica o navegador para essa contagem. A escolha vale por 180 dias neste navegador. O envio contém o endereço público fixo da página e o identificador analítico. Textos, consultas, histórico e chaves ficam fora da medição.</p>
+                <p>Em “Preferências de cookies” é possível recusar ou retirar a autorização e apagar o cookie analítico deste site. Isso interrompe novos envios. Dados já recebidos pelo Google seguem as configurações de retenção da propriedade. A checagem está disponível com qualquer escolha.</p>
+            </section>
+
             <section class="sobre-colophon" aria-labelledby="colophon-titulo">
                 <div class="sobre-colophon-inner">
                     <div class="sobre-colophon-copy">
@@ -386,9 +404,13 @@
     </main>
 
     <footer>
-        <div class="footer-disclaimer">A análise utiliza IA, podem existir erros.</div>
+        <div class="footer-disclaimer">A análise utiliza IA, podem existir erros.
+            <a class="privacy-link" href="/sobre#privacidade">Privacidade</a>
+            <button type="button" class="privacy-link" id="preferenciasCookies" hidden>Preferências de cookies</button>
+        </div>
     </footer>
 
+    <script defer src="/static/script/consentimento.js"></script>
     <script src="/static/script/script.js"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 function initTheme() {
-    var savedTheme = localStorage.getItem('verificai_theme') || 'light';
+    var savedTheme = 'light';
+    try { if (localStorage.getItem('verificai_theme') === 'dark') savedTheme = 'dark'; } catch { /* Tema padrão. */ }
     document.documentElement.setAttribute('data-theme', savedTheme);
     updateThemeUI(savedTheme);
 }
@@ -31,7 +32,7 @@ function toggleThemeWithAnimation(btn) {
     var next = current === 'dark' ? 'light' : 'dark';
 
     document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('verificai_theme', next);
+    try { localStorage.setItem('verificai_theme', next); } catch { /* Tema da página atual. */ }
     updateThemeUI(next);
 }
 
@@ -76,10 +77,11 @@ document.addEventListener('DOMContentLoaded', function () {
 var temporaryApiKey = '';
 var startPendingCheck = null;
 function isTemporaryKeyMode() {
-    return localStorage.getItem('groq_key_temporary') === 'true';
+    try { return localStorage.getItem('groq_key_temporary') === 'true'; } catch { return true; }
 }
 function getApiKey() {
-    return isTemporaryKeyMode() ? temporaryApiKey : (localStorage.getItem('groq_api_key') || '');
+    if (isTemporaryKeyMode()) return temporaryApiKey;
+    try { return localStorage.getItem('groq_api_key') || ''; } catch { return ''; }
 }
 function updateApiKeyMode() {
     var temporary = document.getElementById('apiKeyTemporary').checked;
@@ -140,14 +142,19 @@ function saveApiKey() {
         return;
     }
 
-    if (temporary) {
-        localStorage.removeItem('groq_api_key');
-        localStorage.setItem('groq_key_temporary', 'true');
-        temporaryApiKey = deferKey ? '' : key;
-    } else {
-        localStorage.setItem('groq_api_key', key);
-        localStorage.removeItem('groq_key_temporary');
-        temporaryApiKey = '';
+    try {
+        if (temporary) {
+            localStorage.removeItem('groq_api_key');
+            localStorage.setItem('groq_key_temporary', 'true');
+            temporaryApiKey = deferKey ? '' : key;
+        } else {
+            localStorage.setItem('groq_api_key', key);
+            localStorage.removeItem('groq_key_temporary');
+            temporaryApiKey = '';
+        }
+    } catch {
+        alert('Não foi possível atualizar a preferência da chave. Confira o armazenamento do navegador.');
+        return;
     }
     closeApiKeyModal();
     if (startPendingCheck) startPendingCheck();
@@ -221,8 +228,14 @@ function buscar() {
         return;
     }
 
-    sessionStorage.setItem('noticiaParaVerificar', noticia);
-    sessionStorage.setItem('opcoesVerificacao', JSON.stringify(coletarOpcoes()));
+    if (noticia.length > 20000) { alert('O limite é de 20.000 caracteres.'); return; }
+    try {
+        sessionStorage.setItem('opcoesVerificacao', JSON.stringify(coletarOpcoes()));
+        sessionStorage.setItem('noticiaParaVerificar', noticia);
+    } catch {
+        alert('Não foi possível preparar a checagem. Confira o armazenamento desta aba.');
+        return;
+    }
     window.location.href = '/resultado';
 }
 
@@ -249,8 +262,11 @@ document.addEventListener('DOMContentLoaded', function () {
     var artigosCard  = document.getElementById('artigosCard');
     var artigosList  = document.getElementById('artigosList');
 
-    var noticia = sessionStorage.getItem('noticiaParaVerificar');
-    var opcoes  = JSON.parse(sessionStorage.getItem('opcoesVerificacao') || '{}');
+    var noticia, opcoes = {};
+    try {
+        noticia = sessionStorage.getItem('noticiaParaVerificar');
+        opcoes = JSON.parse(sessionStorage.getItem('opcoesVerificacao') || '{}');
+    } catch { /* Usar opções padrão se a preferência local for ilegível. */ }
 
     if (!noticia) {
         setVerdict('nao-encontrada', '—', 'Nenhuma notícia enviada',
@@ -271,7 +287,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         checkStarted = true;
         if (verdictCard) verdictCard.style.display = 'none';
-        if (apurationBox) apurationBox.style.display = 'block';
+        if (apurationBox) apurationBox.style.display = 'flex';
         fetch('/api/check/start', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -343,7 +359,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 case 'error':
                     es.close();
                     checkStarted = false;
-                    mostrarErroApuration('A apuração falhou. Confira sua chave e a cota Groq. Para tentar novamente, configure a chave no cabeçalho.');
+                    mostrarErroApuration(['groq_chave', 'groq_limite'].includes(data.codigo) ? data.msg : 'A apuração falhou. Confira sua chave e a cota Groq. Para tentar novamente, configure a chave no cabeçalho.');
                     break;
             }
         };
@@ -420,21 +436,20 @@ document.addEventListener('DOMContentLoaded', function () {
         setVerdict('nao-encontrada', 'ALERTA', 'Erro na apuração', msgErro);
     }
 
-    function setVerdict(cssClass, scoreHTML, labelText, subText) {
+    function setVerdict(cssClass, scoreText, labelText, subText) {
         if (verdictCard) {
             verdictCard.style.display = 'flex';
             verdictCard.classList.remove('carregando', 'verdadeira', 'falsa', 'parcial', 'nao-encontrada');
             if (cssClass) verdictCard.classList.add(cssClass);
         }
-        if (verdictScore) verdictScore.innerHTML = scoreHTML;
+        if (verdictScore) verdictScore.textContent = scoreText;
         if (verdictLabel) verdictLabel.textContent = labelText;
         if (subText !== undefined && verdictSub) verdictSub.textContent = subText;
     }
 
     function renderizarResultado(resultado) {
         var veredicto = resultado.veredicto || 'NÃO ENCONTRADA NOS SITES';
-        var grau = resultado.grau_veracidade != null ? resultado.grau_veracidade : (resultado.pontuacao_confianca != null ? resultado.pontuacao_confianca : null);
-        var grauStr = (grau != null && veredicto !== 'NÃO ENCONTRADA NOS SITES') ? grau + '%' : 'N/A';
+        var grauStr = formatarGrau(resultado);
         var resumo    = resultado.resumo || '';
         var artigos   = resultado.artigos_relacionados || [];
 
@@ -513,10 +528,10 @@ function abrirComparacao() {
 
     artigos.forEach(function (art) {
         var comp = comparacoes.find(function(c) {
-            return c.fonte && art.fonte && c.fonte.toLowerCase().includes(art.fonte.toLowerCase());
+            return c.fonte && art.fonte && c.fonte.toLowerCase() === art.fonte.toLowerCase();
         }) || {
-            posicao: 'neutro',
-            resumo_posicao: art.titulo || 'Matéria consultada pelas fontes.'
+            posicao: '',
+            resumo_posicao: 'Sem comparação informada para esta fonte.'
         };
 
         var posClassMap = {
@@ -574,7 +589,7 @@ function gerarIdLocal() {
 function lerHistoricoLocal() {
     try {
         var dados = JSON.parse(localStorage.getItem(HISTORICO_STORAGE_KEY) || '[]');
-        return Array.isArray(dados) ? dados : [];
+        return Array.isArray(dados) ? dados.filter(item => item && typeof item.id === 'string' && item.resultado && typeof item.resultado === 'object') : [];
     } catch (e) {
         return [];
     }
@@ -600,10 +615,16 @@ function salvarItemNoHistoricoLocal(noticia, resultado) {
     return salvarHistoricoLocal(lista.slice(0, HISTORICO_MAX_ITENS));
 }
 
+function formatarGrau(resultado) {
+    var grau = resultado.grau_veracidade ?? resultado.pontuacao_confianca;
+    if (typeof grau === 'string' && /^\d{1,3}(?:\.\d+)?$/.test(grau)) grau = Number(grau);
+    return resultado.veredicto !== 'NÃO ENCONTRADA NOS SITES' && Number.isFinite(grau) && grau >= 0 && grau <= 100 ? grau + '%' : 'N/A';
+}
+
 function urlSegura(valor) {
     try {
-        var u = new URL(String(valor), window.location.origin);
-        if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
+        var u = new URL(valor);
+        if (!u.username && !u.password && ['http:', 'https:'].includes(u.protocol)) return u.href;
     } catch (e) {}
     return '#';
 }

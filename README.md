@@ -144,7 +144,7 @@ flowchart LR
 | :---: | :--- | :--- | :--- |
 | **1** | Detecção de idioma, extração de palavras-chave e geração de queries. | Groq + JSON estruturado; fallback local se a chamada falhar. | `step`, `keywords` |
 | **2** | Busca de artigos no Google News RSS, com deduplicação e reformulação. | `rss-parser`; queries ampliadas quando há menos de 3 resultados. | `query`, `articles_found` |
-| **3** | Leitura do conteúdo integral das matérias, respeitando paywalls. | `cheerio` + `axios` via `getUrlSeguro`; limite de 2 MB e timeout de 8–10 s. | `reading` |
+| **3** | Extração de trechos das matérias públicas, respeitando paywalls. Quando a página está indisponível, pode ser usado o trecho do RSS. | `cheerio` + `axios` via `getUrlSeguro`; limite de 2 MB e timeout de 8–10 s. | `reading` |
 | **4** | Cruzamento de evidências e emissão do veredito. | Groq com schema JSON, defesa contra prompt injection e modo rigoroso opcional. | `result` ou `error` |
 
 Se a entrada for uma URL, o conteúdo da página é extraído **antes** da etapa 1. Quando a extração falha ou o veículo está protegido por paywall, o sistema interrompe com uma mensagem explícita, em vez de analisar apenas o título.
@@ -182,6 +182,8 @@ O fluxo é estritamente **unidirecional**: o servidor informa o progresso, o cli
 | **`?`** | Não encontrada nos sites | Nenhum artigo sustenta a alegação ou o fato é obscuro demais para ser verificado. A interface exibe `N/A` nesse caso. |
 
 No **Modo Rigoroso**, o veredito "VERDADEIRA" só é emitido quando pelo menos **3 fontes independentes** confirmam os fatos centrais. Com menos de 3, o resultado é rebaixado para "PARCIALMENTE VERDADEIRA".
+
+O grau é uma avaliação do modelo nas faixas do projeto. Não há calibração estatística de probabilidade. Sem conteúdo utilizável, a aplicação retorna o veredito inconclusivo com grau nulo. Se todas as consultas ao RSS falharem, a interface recebe um erro técnico.
 
 ### Saída estruturada
 
@@ -333,16 +335,17 @@ O projeto foi endurecido para hospedagem pública. As decisões abaixo estão im
 | **Vazamento de chave** | Persistência opcional no `localStorage` (`groq_api_key`), ou somente memória da página com “Não salvar nesse dispositivo”. No servidor, apenas em memória durante o processamento; nunca no histórico ou nos logs de erro da aplicação. | Frontend + `server.js` |
 | **Exposição do histórico** | O histórico nunca é enviado ao servidor; fica no navegador, limitado a 50 itens. | `script.js` / `historico.js` |
 | **Entradas maliciosas** | Limite de 20.000 caracteres por notícia; allowlists de modelo, idioma, tamanho de resumo e faixa de artigos; 404 JSON para rotas de API inexistentes. | `server.js` |
-| **Esgotamento de memória** | `pendingJobs` com TTL de 2 minutos, token de uso único e teto de 150 jobs pendentes. | `server.js` |
+| **Esgotamento de memória** | `pendingJobs` com TTL de 2 minutos, token de uso único e teto combinado de 150 jobs pendentes ou em execução por instância. A desconexão cancela as operações em andamento. | `server.js` |
 | **Paywall e conteúdo protegido** | Veículos conhecidos por paywall são ignorados no scraping; a URL informada falha com mensagem explícita quando o conteúdo não pode ser extraído. | `checker.js` |
 | **Erros internos** | Handler centralizado; detalhes técnicos não são devolvidos ao cliente em produção. | `server.js` |
 
 ### Postura de privacidade
 
-- **Sem banco de dados e sem contas de usuário.** O único estado no servidor é o job temporário em memória, descartado em até 2 minutos ou após o consumo do token.
+- **Sem banco de dados e sem contas de usuário.** O pedido fica em memória por até 2 minutos aguardando o stream. Uma vez iniciado, o processamento usa a chave até encerrar e tem limite de 10 minutos, sujeito aos limites da hospedagem.
 - **Chave do usuário, sob controle do usuário.** O modelo é "traga sua própria chave" (*bring your own key*). Você pode salvá-la localmente ou escolher **“Não salvar nesse dispositivo”**. Armazenamento local não é um cofre criptografado e não protege uma máquina infectada.
 - **Histórico local e descartável.** Limpar os dados do site remove o histórico e a chave.
-- **Coleta mínima.** O servidor acessa apenas as URLs necessárias à verificação e não mantém logs de conteúdo.
+- **Coleta mínima.** A aplicação omite o conteúdo dos logs de erro. Mantenha o modo de depuração do SDK Groq desativado.
+- **Medição opcional.** O site pode contar visitas à pesquisa e à página Sobre após consentimento. As configurações e o procedimento de revogação estão na seção Privacidade e cookies da página Sobre. A extensão continua sem Analytics.
 
 ### Dados locais e preparação para commits
 
@@ -374,9 +377,9 @@ Os testes usam chaves fictícias, nunca credenciais reais. A varredura local por
 ### Passo a passo
 
 ```bash
-git clone https://github.com/ExtremeCodeX/VerificaAI.git
+git clone https://github.com/ExtremeCodeX/Verifica-AI.git
 
-cd VerificaAI
+cd Verifica-AI
 
 npm install
 
@@ -417,6 +420,8 @@ A chave **não é persistida no servidor**. Ela é enviada no corpo da requisiç
 
 | Variável | Padrão | Efeito |
 | :--- | :---: | :--- |
+| `GA4_MEASUREMENT_ID` | — | ID público do fluxo Web do GA4. |
+| `GA4_API_SECRET` | — | Segredo do Measurement Protocol, somente no servidor. A medição exige as duas variáveis. |
 | `PORT` | `3000` | Porta HTTP do Express. |
 | `NODE_ENV` | — | Quando `production`, ativa `upgradeInsecureRequests` na CSP. |
 | `TRUST_PROXY` | — | `1` confia no primeiro proxy reverso para obter o IP real. |
@@ -653,7 +658,7 @@ Contribuições são bem-vindas, especialmente nas frentes de **extensão de nav
 ```bash
 # 1. Crie um fork e clone o seu repositório
 git clone https://github.com/SEU_USUARIO/VerificaAI.git
-cd VerificaAI
+cd Verifica-AI
 
 # 2. Crie uma branch descritiva
 git checkout -b feat/minha-contribuicao

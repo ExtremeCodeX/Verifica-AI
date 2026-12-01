@@ -27,6 +27,16 @@ export async function check({ endpoint, text, key, options, signal, onEvent, fet
         if (!stream.ok) throw new Error(httpError(stream.status));
         if (!stream.headers.get('content-type')?.includes('text/event-stream')) throw new Error('O endpoint não retornou SSE. Confira a hospedagem da API.');
         await consumeSSE(stream.body, async event => {
+            if (event.type === 'error' && event.codigo === 'groq_chave') {
+                throw new Error('A Groq recusou a chave. Confira a cópia e se ela ainda está ativa.');
+            }
+            if (event.type === 'error' && event.codigo === 'groq_limite') {
+                const espera = event.esperaSegundos;
+                const prazo = Number.isSafeInteger(espera) && espera > 0 && espera <= 9999999
+                    ? ` Tente novamente após ${espera} segundos.` : ' Aguarde a renovação antes de tentar novamente.';
+                const motivo = event.diario === true ? 'As requisições diárias disponíveis na Groq acabaram.' : 'Você atingiu um limite de uso da Groq.';
+                throw new Error(motivo + prazo);
+            }
             if (event.type === 'error') throw new Error('A apuração falhou. Confira a chave, a cota Groq e a disponibilidade das fontes. Uma nova tentativa pode consumir cota.');
             if (event.type === 'result') event = { type: 'result', ...normalizeResult(event) };
             await onEvent(event);

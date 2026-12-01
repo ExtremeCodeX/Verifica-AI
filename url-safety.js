@@ -9,6 +9,8 @@ const MAX_BYTES_PADRAO = 2 * 1024 * 1024;
 const TIMEOUT_PADRAO_MS = 8000;
 
 const blockList = new net.BlockList();
+const unicastGlobal = new net.BlockList();
+unicastGlobal.addSubnet('2000::', 3, 'ipv6');
 
 [
     ['0.0.0.0', 8],        // this network
@@ -19,6 +21,7 @@ const blockList = new net.BlockList();
     ['172.16.0.0', 12],    // privada
     ['192.0.0.0', 24],     // IETF protocol assignments
     ['192.0.2.0', 24],     // documentação (TEST-NET-1)
+    ['192.88.99.0', 24],   // transição IPv6
     ['192.168.0.0', 16],   // privada
     ['198.18.0.0', 15],    // benchmarking
     ['198.51.100.0', 24],  // documentação (TEST-NET-2)
@@ -30,11 +33,10 @@ const blockList = new net.BlockList();
 });
 
 [
-    ['::', 128],           // não especificado
-    ['::1', 128],          // loopback
-    ['fc00::', 7],         // unique local
-    ['fe80::', 10],        // link-local
+    ['2001::', 23],        // atribuições especiais e mecanismos de transição
     ['2001:db8::', 32],    // documentação
+    ['2002::', 16],        // 6to4
+    ['3fff::', 20],        // documentação
 ].forEach(([endereco, prefixo]) => {
     blockList.addSubnet(endereco, prefixo, 'ipv6');
 });
@@ -47,21 +49,14 @@ function ipProibido(endereco) {
     }
 
     if (tipo === 6) {
-        // IPv4 mapeado em IPv6 (::ffff:192.168.0.1)
-        const normalizado = endereco.toLowerCase();
-        if (normalizado.startsWith('::ffff:')) {
-            const v4 = normalizado.slice('::ffff:'.length);
-            if (net.isIP(v4) === 4) {
-                return blockList.check(v4, 'ipv4');
-            }
-        }
-        return blockList.check(endereco, 'ipv6');
+        // Aceita somente unicast global atualmente alocado (2000::/3).
+        return !unicastGlobal.check(endereco, 'ipv6') || blockList.check(endereco, 'ipv6');
     }
 
     return true;
 }
 
-export async function validarUrlPublica(valor) {
+function validarDestino(valor) {
     let url;
 
     try {
@@ -91,12 +86,16 @@ export async function validarUrlPublica(valor) {
         throw new Error('URL sem host válido.');
     }
 
-    if (net.isIP(host)) {
-        if (ipProibido(host)) {
-            throw new Error('Destino bloqueado pela política de segurança.');
-        }
-        return url;
+    if (net.isIP(host) && ipProibido(host)) {
+        throw new Error('Destino bloqueado pela política de segurança.');
     }
+    return url;
+}
+
+export async function validarUrlPublica(valor) {
+    const url = validarDestino(valor);
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    if (net.isIP(host)) return url;
 
     let registros;
     try {
@@ -145,24 +144,28 @@ export async function getUrlSeguro(valor, {
     headers = {},
     timeout = TIMEOUT_PADRAO_MS,
     maxBytes = MAX_BYTES_PADRAO,
+    signal, bloquearDestino,
 } = {}) {
-    const url = await validarUrlPublica(valor);
+    const limite = AbortSignal.timeout(timeout);
+    const cancelamento = signal ? AbortSignal.any([signal, limite]) : limite;
+    let destino = valor;
 
-    return axios.get(url.href, {
-        headers: {
-            // Evita bombas de descompressão (gzip/br).
-            'Accept-Encoding': 'identity',
-            ...headers,
-        },
-        timeout,
-        maxContentLength: maxBytes,
-        maxBodyLength: maxBytes,
-        maxRedirects: 3,
-        proxy: false,
-        httpAgent,
-        httpsAgent,
-        responseType: 'text',
-    });
+    for (let saltos = 0; saltos <= 3; saltos++) {
+        cancelamento.throwIfAborted();
+        // Para nomes DNS, o agente valida os IPs na própria conexão.
+        const url = validarDestino(destino);
+        if (bloquearDestino?.(url.href)) throw new Error('Fonte restrita.');
+        const resposta = await axios.get(url.href, {
+            headers: { ...headers, 'Accept-Encoding': 'identity' },
+            timeout, signal: cancelamento, maxContentLength: maxBytes, maxBodyLength: maxBytes,
+            maxRedirects: 0, proxy: false, httpAgent, httpsAgent, responseType: 'text',
+            validateStatus: status => (status >= 200 && status < 300) || [301, 302, 303, 307, 308].includes(status),
+        });
+        if (resposta.status < 300) return resposta;
+        if (!resposta.headers.location) throw new Error('Redirecionamento sem destino.');
+        destino = new URL(resposta.headers.location, url).href;
+    }
+    throw new Error('Limite de redirecionamentos excedido.');
 }
 
 export { MAX_BYTES_PADRAO, TIMEOUT_PADRAO_MS };

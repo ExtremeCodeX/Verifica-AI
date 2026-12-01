@@ -571,8 +571,10 @@ footer {
 .btn-toggle-pass:hover { color: var(--ink); }
 
 .modal-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    gap: .5rem;
     margin-bottom: 20px;
-    text-align: right;
 }
 
 .modal-links a {
@@ -620,4 +622,65 @@ footer {
     nav { display: none; }
     .brand-logo { height: 36px; }
     .drawer { width: min(320px, 88vw); }
+}
+
+.privacy-link {
+    margin-inline-start: .5rem; padding: 0; color: var(--ink-muted); background: none;
+    border: 0; font: inherit; text-decoration: underline; cursor: pointer;
+}
+.cookie-panel {
+    position: fixed; inset-inline-end: .75rem; bottom: 3.5rem; z-index: 20;
+    width: min(28rem, calc(100% - 1.5rem)); max-height: 55vh; overflow: auto;
+    padding: 1rem; background: var(--paper-card); color: var(--ink);
+    border: 1px solid var(--border-dark); border-radius: .5rem;
+}
+.cookie-panel h2 { font: 600 1.25rem var(--font-display); }
+.cookie-panel p, .cookie-panel label { margin-block: .5rem; font-size: .95rem; }
+.cookie-panel a { color: var(--color-accent-text); text-decoration: underline; }
+.cookie-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cookie-panel button {
+    background: var(--paper); border: 1px solid var(--border-dark); color: var(--ink);
+    padding: .4rem .6rem; border-radius: .3rem; cursor: pointer; font-family: var(--font-mono);
+}
+.cookie-panel :focus-visible, .privacy-link:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+.cookie-panel [role="status"]:empty { display: none; }
+
+#apiKeyModal .modal-card { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.modal-links a[href="https://console.groq.com/keys"], .actions a[href="https://console.groq.com/keys"], .abrir-guia-groq, .tour-groq button { text-decoration: none; display: inline-block; font: inherit; color: var(--color-accent-text); background: var(--paper); border: 1px solid var(--border-dark); border-radius: .4rem; padding: .45rem .75rem; cursor: pointer; }
+.abrir-guia-groq { display: block; margin: .6rem 0; }
+.tour-groq { position: fixed; inset: 0; margin: auto; box-sizing: border-box; width: min(82rem, 96vw, calc(135vh + 3rem)); max-height: 96vh; overflow: auto; padding: 1.2rem; color: var(--ink); background: var(--paper-card); border: 2px solid var(--border-dark); border-radius: var(--radius); text-align: start; }
+.modal-links > .abrir-guia-groq, .modal-links > a[href="https://console.groq.com/keys"] {
+    display: grid;
+    place-items: center;
+    min-height: 2.5rem;
+    margin: 0;
+    text-align: center;
+    line-height: 1.25;
+}
+.tour-groq::backdrop { background: rgba(15,18,36,.72); }
+.tour-groq .tour-fechar { float: right; }
+.tour-groq h2 { font-family: var(--font-display); margin: .35rem 0 .7rem; }
+.tour-groq figure { position: relative; clear: both; margin: .5rem 0; }
+.tour-groq figure img { display: block; width: 100%; height: auto; }
+.tour-groq figure span { position: absolute; transform: translate(-100%, -50%); line-height: 1; font-size: clamp(1rem, 3vw, 2.4rem); color: #ffc292; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.tour-groq p { margin: .7rem 0; }
+.tour-groq a { color: var(--color-accent-text); }
+.tour-groq nav { display: flex; justify-content: space-between; margin-top: .9rem; }
+.tour-groq button:disabled { opacity: .45; cursor: default; }
+.tour-groq :focus-visible, .abrir-guia-groq:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+
+.tour-groq[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; height: min(96dvh, calc(53vw + 13rem)); }
+.tour-groq .tour-fechar { position: absolute; top: .5rem; right: .5rem; z-index: 1; }
+.tour-groq section { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; }
+.tour-groq h2 { padding-right: 2rem; }
+.tour-groq figure { container-type: size; display: grid; place-items: center; margin: 0; }
+.tour-groq figure img { width: min(100cqw, 184.1cqh); }
+.tour-groq figure span { left: calc(50% + var(--dx) * min(1cqw, 1.841cqh)); top: calc(50% + var(--dy) * min(.5432cqw, 1cqh)); }
+.tour-groq figure.passo-1 span { display: none; }
+.tour-groq figure.passo-2 { --dx: 19; --dy: -35.4; }
+.tour-groq figure.passo-3 { --dx: 14; --dy: 17; }
+.tour-groq figure.passo-4 { --dx: 13; --dy: 2; }
+@media (max-height: 480px) {
+    .tour-groq { padding: .5rem .8rem; }
+    .tour-groq h2, .tour-groq p, .tour-groq nav { margin: .2rem 0; }
 }
